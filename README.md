@@ -56,3 +56,31 @@ You should see `1 passed`. Because `pytest.ini` puts `src` on the path, your tes
 from chatbot import ask, all_answers
 from agent import run_agent
 ```
+
+## Day 12: SQL and Python basics
+
+| Path | What it does |
+|---|---|
+| `sql/data-quality.sql` | Five read-only queries that check data rules on `data/shop.db`, plus a stretch query for order totals. Each query has a comment naming its rule. |
+| `python_basics/` | Practice files from the Python video: `dictionaries.py`, `functions.py`, `conditionals.py`, `none_values.py`. |
+| `src/profile_validator.py` | Python port of the Week 2 TypeScript `profile-validator.ts`. `is_notified(user)` returns the notifications value, or `False` when `settings` or `notifications` is missing. |
+
+### How to run
+
+Run the SQL checks (read-only, nothing in the database changes):
+
+```bash
+sqlite3 -readonly data/shop.db < sql/data-quality.sql
+```
+
+Run the validator. Expected output: `True`, `False`, `False`, `False`.
+
+```bash
+python src/profile_validator.py
+```
+
+Run a practice file:
+
+```bash
+python python_basics/dictionaries.py
+```
