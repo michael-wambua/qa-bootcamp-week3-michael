@@ -84,3 +84,41 @@ Run a practice file:
 ```bash
 python python_basics/dictionaries.py
 ```
+## Day 13: pytest and API tests
+
+| Path | What it covers |
+|---|---|
+| `tests/conftest.py` | Fixtures: `cart` (creates a cart through the API and deletes it afterwards) and `db` (opens `data/shop.db` read-only and closes it afterwards). |
+| `tests/test_pytest_basics.py` | Code-along from the pytest video: assertions, `pytest.raises`, parametrize. |
+| `tests/test_profile_validator.py` | `is_notified` in `src/profile_validator.py`: four cases, as individual tests and as one parametrized test. |
+| `tests/test_api.py` | `GET /products` returns 200 with `total` above 0, and the first product has a name and a price. |
+| `tests/test_cart.py` | Cart API tests using the `cart` fixture: add a product, and reject a missing quantity. |
+| `tests/test_shop_data.py` | Data-quality rules run against `data/shop.db`, reusing the queries in `sql/data-quality.sql`. |
+
+The API tests call https://api.practicesoftwaretesting.com, so they need an internet connection.
+
+### How to run
+
+Run everything:
+
+```bash
+pytest -v
+```
+
+Run one file:
+
+```bash
+pytest -v tests/test_cart.py
+```
+
+### Tests that fail on purpose
+
+- `test_pytest_basics.py::test_get_weather_fails`: a deliberate wrong assertion, used to read a pytest failure.
+- `test_cart.py::test_missing_quantity_is_rejected`: a product defect. The API returns 404 instead of 422 when `quantity` is missing.
+- `test_shop_data.py`: four data defects in `shop.db`:
+  - orders with no matching customer (3 rows)
+  - shared customer emails (2 rows)
+  - order items with a quantity below 1 (4 rows)
+  - orders with no items (2 rows)
+
+`test_no_product_has_negative_stock` passes, so that rule holds.
