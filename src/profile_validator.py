@@ -25,7 +25,9 @@ def is_notified(user: dict) -> bool:
     settings = user.get('settings')
     if settings is None:
         return False
-    return settings.get('notifications', False)
+    # Strict: only a real True counts. Strings like "no" or "yes" return False,
+    # so the function always returns a bool.
+    return settings.get('notifications') is True
 
 
 for case in cases:
