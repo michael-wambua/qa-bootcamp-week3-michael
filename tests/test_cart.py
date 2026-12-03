@@ -30,10 +30,14 @@ def test_missing_quantity_is_rejected(cart):
     print("cart id:", cart)
     product_id = get_first_product_id()
 
+    # Accept header: without it the API answers 302 (redirect) on a validation error.
+    # allow_redirects=False: show the real status instead of following the redirect.
     r = requests.post(
         f"{BASE_URL}/carts/{cart}",
         json={"product_id": product_id},
+        headers={"Accept": "application/json"},
         timeout=10,
+        allow_redirects=False,
     )
     assert r.status_code == 422
-    assert "quantity" in r.text.lower()
+    assert "quantity" in r.json()["errors"]

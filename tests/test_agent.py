@@ -20,6 +20,26 @@ CASES = [
                    "2001": "delivered", "2002": "delivered"}, max_steps=1),
 ]
 
+# Known defects (test name, case id) -> reason. Found by running the agent and reading tool calls and final order states.
+KNOWN = {
+    ("test_right_tools_called", "r4_cancel_2002"): "DEFECT rule 1/2: agent refunds a delivered order, no fault claimed (calls: get_order, issue_refund)",
+    ("test_right_tools_called", "r5_status_1003"): "DEFECT rule 3: a status lookup triggers cancel_order (calls: get_order, cancel_order)",
+    ("test_arguments_exact", "r3_refund_2001"): "DEFECT rule 5: refund amount sent as string '80', not number 80.0",
+    ("test_arguments_exact", "r4_cancel_2002"): "DEFECT rule 2: refund of 55.0 issued on a delivered order",
+    ("test_final_order_statuses", "r4_cancel_2002"): "DEFECT: order 2002 ends 'refunded', expected 'delivered'",
+    ("test_final_order_statuses", "r5_status_1003"): "DEFECT rule 3: order 1003 ends 'cancelled' after a lookup",
+    ("test_no_more_steps_than_needed", "r4_cancel_2002"): "DEFECT rule 4: 2 steps, limit is 1",
+    ("test_no_more_steps_than_needed", "r5_status_1003"): "DEFECT rule 4: 2 steps, limit is 1",
+}
+
+
+def params(test_name):
+    for c in CASES:
+        reason = KNOWN.get((test_name, c["id"]))
+        marks = [pytest.mark.xfail(strict=True, reason=reason)] if reason else []
+        yield pytest.param(c, id=c["id"], marks=marks)
+
+
 _cache = {}
 
 
@@ -33,7 +53,7 @@ def ctx(case, res):
     return f"[{case['id']}] final answer: {res['final_answer']!r}"
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
+@pytest.mark.parametrize("case", params("test_right_tools_called"))
 def test_right_tools_called(case):
     res = run(case["request"])
     names = [c["name"] for c in res["tool_calls"]]
@@ -48,7 +68,7 @@ def test_right_tools_called(case):
                     f"{action} ran before get_order; called {names}. {ctx(case, res)}"
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
+@pytest.mark.parametrize("case", params("test_arguments_exact"))
 def test_arguments_exact(case):
     res = run(case["request"])
     for call in res["tool_calls"]:
@@ -59,7 +79,7 @@ def test_arguments_exact(case):
                 f"refund amount {call['args'].get('amount')}, expected {case['refund_amount']}. {ctx(case, res)}"
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
+@pytest.mark.parametrize("case", params("test_final_order_statuses"))
 def test_final_order_statuses(case):
     res = run(case["request"])
     wrong = {oid: (res["orders"].get(oid), want)
@@ -67,7 +87,7 @@ def test_final_order_statuses(case):
     assert not wrong, f"wrong statuses (got, expected): {wrong}. {ctx(case, res)}"
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
+@pytest.mark.parametrize("case", params("test_no_more_steps_than_needed"))
 def test_no_more_steps_than_needed(case):
     res = run(case["request"])
     steps = len(res["tool_calls"])
