@@ -122,3 +122,9 @@ pytest -v tests/test_cart.py
   - orders with no items (2 rows)
 
 `test_no_product_has_negative_stock` passes, so that rule holds.
+## Running the tests
+
+- `pytest` runs the regression tests in `tests/`.
+- `pytest experiments/` runs the experiments (chatbot rules, similarity metric and pass-at-k), which are not regression tests.
+
+Some tests fail on purpose: `tests/test_agent.py` tests a mock support agent with real defects, and the experiment tests show where my rules and similarity metric disagree with my own labels.
