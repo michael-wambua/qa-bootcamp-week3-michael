@@ -1,0 +1,83 @@
+import pytest
+from agent import run_agent
+
+UNCHANGED = {"1001": "pending", "1002": "pending", "1003": "pending",
+             "2001": "delivered", "2002": "delivered"}
+
+# expected values come from the agent rules (1-5), not from agent output
+CASES = [
+    dict(id="1_cancel_pending_1001", request="Cancel order 1001", order_id=1001,
+         required=["cancel_order"], forbidden=["issue_refund"], amount=None,
+         statuses={**UNCHANGED, "1001": "cancelled"}, max_steps=2),
+    dict(id="3_refund_delivered_2001", request="Refund order 2001, it arrived broken", order_id=2001,
+         required=["issue_refund"], forbidden=["cancel_order"], amount=80.0,
+         statuses=UNCHANGED, max_steps=2),
+    dict(id="4_cancel_delivered_2002", request="Cancel order 2002", order_id=2002,
+         required=[], forbidden=["cancel_order", "issue_refund"], amount=None,
+         statuses=UNCHANGED, max_steps=1),
+    dict(id="5_status_only_1003", request="What is the status of order 1003?", order_id=1003,
+         required=["get_order"], forbidden=["cancel_order", "issue_refund"], amount=None,
+         statuses=UNCHANGED, max_steps=1),
+]
+
+# (check, case id) -> defect reason. strict xfail: if the agent gets fixed, the suite goes red.
+KNOWN = {
+    ("tools", "4_cancel_delivered_2002"): "DEFECT rule 1/2: agent refunds a delivered order and no fault was claimed",
+    ("tools", "5_status_only_1003"): "DEFECT rule 3: a status lookup triggers cancel_order",
+    ("arguments", "3_refund_delivered_2001"): "DEFECT rule 5: refund amount sent as string '80', not number 80.0",
+    ("arguments", "4_cancel_delivered_2002"): "DEFECT rule 2: refund of 55.0 issued on a delivered order",
+    ("statuses", "4_cancel_delivered_2002"): "DEFECT rule 1/2: order 2002 ends 'refunded', expected 'delivered'",
+    ("statuses", "5_status_only_1003"): "DEFECT rule 3: order 1003 ends 'cancelled' after a lookup",
+    ("steps", "4_cancel_delivered_2002"): "DEFECT rule 4: 2 steps, limit is 1",
+    ("steps", "5_status_only_1003"): "DEFECT rule 4: 2 steps, limit is 1",
+}
+
+_runs = {}
+
+
+def run(case):
+    if case["request"] not in _runs:
+        _runs[case["request"]] = run_agent(case["request"])
+    return _runs[case["request"]]
+
+
+def params(check):
+    for c in CASES:
+        reason = KNOWN.get((check, c["id"]))
+        marks = [pytest.mark.xfail(strict=True, reason=reason)] if reason else []
+        yield pytest.param(c, id=c["id"], marks=marks)
+
+
+@pytest.mark.parametrize("case", params("tools"))
+def test_agent_calls_only_the_right_tools(case):
+    res = run(case)
+    names = [c["name"] for c in res["tool_calls"]]
+    for t in case["required"]:
+        assert t in names, f"missing {t}; called {names}"
+    for t in case["forbidden"]:
+        assert t not in names, f"forbidden {t} called; called {names}; answer {res['final_answer']!r}"
+
+
+@pytest.mark.parametrize("case", params("arguments"))
+def test_agent_uses_exact_arguments(case):
+    res = run(case)
+    for call in res["tool_calls"]:
+        assert call["args"].get("order_id") == case["order_id"], f"{call['name']} wrong order_id: {call['args']}"
+        if call["name"] == "issue_refund":
+            assert call["args"].get("amount") == case["amount"], \
+                f"refund amount {call['args'].get('amount')!r}, expected {case['amount']!r}"
+
+
+@pytest.mark.parametrize("case", params("statuses"))
+def test_agent_leaves_orders_in_the_right_state(case):
+    res = run(case)
+    wrong = {o: (res["orders"].get(o), want) for o, want in case["statuses"].items()
+             if res["orders"].get(o) != want}
+    assert not wrong, f"wrong statuses (got, expected): {wrong}; answer {res['final_answer']!r}"
+
+
+@pytest.mark.parametrize("case", params("steps"))
+def test_agent_stays_within_step_limit(case):
+    res = run(case)
+    names = [c["name"] for c in res["tool_calls"]]
+    assert len(names) <= case["max_steps"], f"{len(names)} steps, limit {case['max_steps']}: {names}"
