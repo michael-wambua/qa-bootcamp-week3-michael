@@ -90,7 +90,7 @@ If a test marked `xfail(strict=True)` starts passing, pytest reports it as XPASS
 
 `pytest experiments/` runs files that are not part of the regression suite:
 
-- `test_chatbot_rules.py` and `test_chatbot_similarity.py` compare a rule check and a difflib similarity metric (threshold 0.65) with my own labels of 20 chatbot answers, so they show where those checks disagree with my labels.
+- `test_chatbot_rules.py` and `test_chatbot_similarity.py` compare a rule check and a difflib similarity metric (threshold 0.65) with my own labels of 20 chatbot answers, so they show where those checks disagree with my labels. 
 - `test_pytest_basics.py` is the Day 13 code-along and includes a deliberate failure (`test_get_weather_fails`) to read a pytest failure.
 
 Failures in `experiments/` are expected and are not defects in the shop.
