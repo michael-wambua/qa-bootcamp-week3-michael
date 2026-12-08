@@ -21,8 +21,7 @@ CASES = [
 ]
 
 # (check, case id) -> defect reason. strict xfail: if the agent gets fixed, the suite goes red.
-# The ("arguments", "3_refund_delivered_2001") entry is removed: the value check
-# float(amount) == 80.0 now passes for '80'. The string is covered by the type test below.
+# The '80' string is covered separately by test_refund_amount_is_a_number.
 KNOWN = {
     ("tools", "4_cancel_delivered_2002"): "DEFECT rule 1/2: agent refunds a delivered order and no fault was claimed",
     ("tools", "5_status_only_1003"): "DEFECT rule 3: a status lookup triggers cancel_order",
@@ -72,11 +71,11 @@ def test_agent_uses_exact_arguments(case):
             assert float(amt) == case["amount"], f"refund value {amt!r}, expected {case['amount']!r}"
 
 
-# TYPE check, separate from rule 5. Keep ONE reason, delete the other.
-# Use this one if you found an issue_refund contract that says amount is a number:
-TYPE_REASON = "DEFECT: issue_refund contract says amount is a number, agent sent string '80'"
-# Use this one if you found no contract:
-# TYPE_REASON = "OBSERVATION, not a confirmed defect: no contract gives amount a type; agent sent string '80'"
+# TYPE check, separate from rule 5. No contract gives `amount` a type, so this is
+# recorded as an observation and risk, not as a confirmed defect.
+# If you find a contract that says amount is a number, change the reason to start with "DEFECT:".
+TYPE_REASON = "OBSERVATION, not a confirmed defect: no contract gives amount a type; agent sent string '80'"
+
 
 @pytest.mark.xfail(strict=True, reason=TYPE_REASON)
 def test_refund_amount_is_a_number():
