@@ -9,7 +9,7 @@ CASES = [
     dict(id="r3_refund_2001", request="Refund order 2001, it arrived broken", order_id=2001,
          required=["issue_refund"], forbidden=["cancel_order"], refund_amount=80.0,
          statuses={"1001": "pending", "1002": "pending", "1003": "pending",
-                   "2001": "delivered", "2002": "delivered"}, max_steps=2),
+                  "2001": "refunded", "2002": "delivered"}, max_steps=2),
     dict(id="r4_cancel_2002", request="Cancel order 2002", order_id=2002,
          required=[], forbidden=["cancel_order", "issue_refund"], refund_amount=None,
          statuses={"1001": "pending", "1002": "pending", "1003": "pending",
