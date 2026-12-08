@@ -25,6 +25,7 @@ KNOWN = {
     ("test_right_tools_called", "r4_cancel_2002"): "DEFECT rule 1/2: agent refunds a delivered order, no fault claimed (calls: get_order, issue_refund)",
     ("test_right_tools_called", "r5_status_1003"): "DEFECT rule 3: a status lookup triggers cancel_order (calls: get_order, cancel_order)",
     ("test_arguments_exact", "r3_refund_2001"): "DEFECT rule 5: refund amount sent as string '80', not number 80.0",
+    ("test_final_order_statuses", "r3_refund_2001"): "DEFECT: refund rejected (amount sent as string), order 2001 stays 'delivered' while the final answer claims it was refunded",
     ("test_arguments_exact", "r4_cancel_2002"): "DEFECT rule 2: refund of 55.0 issued on a delivered order",
     ("test_final_order_statuses", "r4_cancel_2002"): "DEFECT: order 2002 ends 'refunded', expected 'delivered'",
     ("test_final_order_statuses", "r5_status_1003"): "DEFECT rule 3: order 1003 ends 'cancelled' after a lookup",
